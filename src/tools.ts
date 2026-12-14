@@ -103,6 +103,11 @@ export function keywordQuery(q: string): string {
  *  实测（18 题）：系数 2–3 区间稳定把 multi_doc 从 2/3 提到 3/3，且不伤其他题型。 */
 const IDF_ALPHA = 2.5
 
+// 中文「元文档」：描述系统本身的架构/决策/归档/规则/约定/更正等条目，命名多为
+  // 「2026xxxx-归档-…」「2026xxxx-架构-…」等。它们话题覆盖广，几乎在任何查询里都能命中
+  // 若干 2-gram，会稳定抢进 top5 把真正的答案文档挤掉（实测归档条目把多文档题从命中挤成 miss）。
+  const NAV_META = /^(?:\d{8}-)?(?:归档|架构|决策|规则|约定|更正|项目定义|进度快照|问题库|使用说明)(?:-|$)/i
+
 const CLAUSE_SPLIT = /(?:，|、|；|;|和|与|以及|并|而且|但是|但|同时)/g
 const SENTENCE_SPLIT = /[。！？!?；;\n]+/
 
@@ -266,7 +271,7 @@ async function recallAll(query: string, scope: string, limit: number, cfg: Ctx):
         }
         rv.results.forEach((d, i) => {
           const prev = acc.get(d.doc_id)
-          const navMul = isIndexRoadDoc(d) ? 0.5 : 1
+          const navMul = NAV_META.test(d.doc_id) ? 0.25 : (isIndexRoadDoc(d) ? 0.5 : 1)
           const add = (roadW * navMul) / (60 + i + 1)
           if (prev === undefined) acc.set(d.doc_id, { doc: d, rrf: add, best: i })
           else { prev.rrf += add; if (i < prev.best) { prev.best = i; prev.doc = d } }
@@ -330,9 +335,10 @@ async function recallAll(query: string, scope: string, limit: number, cfg: Ctx):
   //  用 file basename 精确匹配为主，避免 docId 前缀（如 agents-md-snippet，源 AGENTS.md.snippet.md
   //  是正文内容文档）被 ^agents 之类前缀误伤。docId 前缀匹配仅作旧包来源兜底。
   const NAV_FILES = /^(?:README|HANDOFF|AGENTS|ARCHITECTURE|DEPLOY|CONVENTIONS?|REVIEW(?:-RESULT)?|使用手册|用户手册|SKILL|SKILLS|INDEX|TOC|CONTENTS|CHEATSHEET|SUMMARY)\.md$/i
-  const NAV_DOCID = /^(?:skill|skills|readme|index|toc|contents|cheatsheet|summary|handoff|agents?|architecture|deploy|conventions?|review|review-result)(?:-|$)/i
+    const NAV_DOCID = /^(?:skill|skills|readme|index|toc|contents|cheatsheet|summary|handoff|agents?|architecture|deploy|conventions?|review|review-result)(?:-|$)/i
   const NAV_BASENAME = /^(?:handoff|agents?|architecture|deploy|conventions?|review(?:-result)?|使用手册|用户手册|readme)$/i
   const isIndexDoc = (h: Hit): boolean => {
+    if (NAV_META.test(h.docId)) return true
     const file = h.file.replace(/\\/g, '/')
     const baseName = file.split('/').pop() ?? ''
     // 1) 导航/索引清单 basename 精确匹配(主要路径)
