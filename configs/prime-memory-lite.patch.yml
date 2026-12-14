@@ -1,0 +1,21 @@
+# prime-memory 降耗补丁（只改配置，不动代码）
+# 用法：先备份 ~/.dsh/profiles/desktop/cordis.patch.yml，再把 - id: dsh-memory 的 config.live 里这几项改掉。
+# 回滚：恢复备份。
+#
+# 依据：graphEnabled/skillsEnabled 会额外触发图抽取与技能注入（LLM 调用）；
+#       injectBootMode: last = 每个模型步骤前注入；keywordEnabled: false = 未开词法优先。
+
+- id: dsh-memory
+  name: dsh-prime-memory
+  config:
+    live:
+      graphEnabled: false        # 原 true  省掉图抽取的额外 LLM 调用
+      skillsEnabled: false       # 原 true  省掉技能注入层
+      keywordEnabled: true       # 原 false 词法优先，减少向量开销
+      injectBootMode: none       # 原 last  不每步注入（若宿主不接受 none，退回 last 并把预算压到最小）
+
+      # 以下保持原样：沉淀与按需检索能力不丢
+      enabled: true
+      capture: true
+      distill: true
+      recall: true

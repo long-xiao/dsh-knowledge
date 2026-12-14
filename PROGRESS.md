@@ -1,0 +1,73 @@
+# 进度存档（2026-12-14 · 模型切换交接点）
+
+> 本文件是「审核 + 分发准备」阶段的中途存档，供切换 AI 模型后直接接力。
+> 配套文档：REVIEW-SUMMARY.md（完整审核记录）、RELEASE-NOTES.md（发布形态评估）、ARCHITECTURE.md（架构真源）。
+
+## 一、当前进度：审核与修复已全部完成，评测基线已稳定
+
+| 阶段 | recall@5 | MRR | multi_doc |
+|---|---|---|---|
+| 原始基线 | 72.2%（13/18） | 0.615 | 0/3 |
+| RRF 排序修复 | 77.8% | 0.807 | 1/3 |
+| **当前（并行增强 + 全部修复）** | **83.3%（15/18）** | **0.833** | **2/3** |
+
+- 全量回归零失败：typecheck ✅ / build 18 files ✅ / security 51/51 ✅ / library 21/21 ✅ / index 16/16 ✅ / integration 32/32 ✅
+- 剩余未中 3 题（词法天花板，非 bug）：pp-01 同义改写（无关键词重叠）、md-02（缺「事实-22」，保送会伤 paraphrase 未加深度）、tr-01 时间推理（项目名带偏）
+
+## 二、本阶段已完成的修复（详细见 REVIEW-SUMMARY.md）
+
+1. isIndexDoc 误伤 agents-md-snippet → file basename 精确匹配为主
+2. tools.ts 并行叠加版类型错误（typeof rv）→ 显式类型
+3. tsconfig 自包含（去 deepseek-harness 外部引用）→ typecheck 可独立跑
+4. package.json peer deps 标记 optional（对齐官方插件）→ npm install 不挂
+5. cordis.d.ts shim + ToolArgs 类型 → typecheck 全绿
+6. REVIEW-RESULT 过时数字/矛盾限制 → 全更新
+7. 全文档基线统一为 83.3% / 0.833
+8. eval/BASELINE.md 补第五、六轮记录
+9. 知识库架构镜像与真源 0 diff（db7508）
+
+## 三、待办（分发收尾，需用户决策后执行）
+
+### 下一步唯一任务是 GitHub 分发，之前等用户 3 个决策：
+1. **git 身份**：当前 git 未配置 user.name/user.email，首次提交必须设置——需用户提供（如 xiaolong <邮箱>）
+2. **GitHub 仓库名 + 公开/私有**：如 `dsh-knowledge`，public 还是 private
+3. **gh 登录**：`gh auth status` 未登录——需用户 `gh auth login` 或提供 PAT（repo 权限）
+
+### 用户决策后执行序列：
+```bash
+cd D:/AI/PKE/dsh-knowledge
+git config user.name "<用户名>"
+git config user.email "<邮箱>"
+git init -b main          # 注意 PKE 大仓已有 .git，写入的是子目录（嵌套仓，可接受）
+git add . && git commit -m "chore: initial release 0.1.0"
+gh repo create dsh-knowledge --public|--private --source=. --push
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+### 已就绪（无需再动）：
+- .gitignore 已建（忽略 node_modules/.dsh-kb/test备份/tsbuildinfo）
+- tsconfig 自包含、package.json peer optional、npm pack 42 文件 143.6 kB
+- 所有文档基线一致、REVIEW-SUMMARY 交付
+
+
+## 五、本地 Git 仓库状态（2026-12-14 已完成）
+
+| 项 | 状态 |
+|---|---|
+| git init | ✅ main 分支,独立仓库(嵌套于 PKE 大仓,不影响) |
+| 首次提交 | ✅ `556d8df` chore: initial release 0.1.0(76 文件 / 17006 行) |
+| 版本 tag | ✅ `v0.1.0`(附注 tag) |
+| 工作区 | ✅ 干净(产物已由 .gitignore 排除) |
+
+### ⛔ 唯一阻塞:GitHub 凭据
+- `gh auth status` = 未登录;无 SSH 私钥;无 GH_TOKEN 环境变量
+- 需要用户二选一:
+  1. 在终端运行 `gh auth login`(浏览器确认),完成后我执行 `gh repo create dsh-knowledge --private --source=. --push`
+  2. 提供 GitHub PAT(repo 权限),我执行 `gh auth login --with-token`
+
+## 四、接手者须知
+- 项目根：D:/AI/PKE/dsh-knowledge（正确路径唯一；注意不要在路径里打错字，本会话曾出现字符混淆）
+- 评测命令：`cd D:/AI/PKE/dsh-knowledge && node test/eval-run.mjs --home-copy`（最终基线 83.3%/0.833，多轮复跑稳定）
+- 测试全绿命令：security / library / index / integration（--home-copy）
+- 架构红线：改 src 后必须 node scripts/build.mjs（插件从 lib/ 加载）
+- 用户偏好：改已有文件先备份到 test/backup-*；Windows 用 PowerShell 跑 npm

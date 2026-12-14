@@ -1,0 +1,20 @@
+# Node
+node_modules/
+*.tgz
+
+# 索引与测试产物
+.dsh-kb/
+test/.tmp-eval/
+test/backup-*/
+test/.q3-diag/
+*.q3-diag
+
+# TypeScript build cache
+tsconfig.tsbuildinfo
+
+# 误由测试产生的未展开环境变量目录
+%SystemDrive%/
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,60 @@
+dsh-knowledge
+Copyright 2026 dsh2026
+
+This product is a modified work based on the open-source project
+dsh-kb-sieve (https://github.com/omdsh-dev/dsh-kb-sieve), which is
+distributed under the Apache License, Version 2.0. The original copyright
+and license notices are retained; the full license text is in the LICENSE
+file accompanying this distribution.
+
+This project is NOT the original dsh-kb-sieve, and the original authors do
+not endorse or support the modifications below.
+
+--------------------------------------------------------------------------------
+Modifications in dsh-knowledge (compared with dsh-kb-sieve)
+--------------------------------------------------------------------------------
+
+1. Tool renaming and reshaping
+   - The upstream runtime tools kb_query / kb_read are replaced by the
+     knowledge_recall / knowledge_read tools, and a new write path
+     knowledge_remember is added. The batch-oriented kb_build entry is kept
+     internally as the indexing core (buildSkill) rather than as a public
+     tool.
+
+2. Output budget truncation
+   - Recall results are rendered under a configurable character budget
+     (max_chars, default 3000) with compact per-hit summaries, instead of
+     returning a fixed number of documents and lines. Truncation is enforced
+     during rendering so a reply never exceeds the budget.
+
+3. Trust grading and untrusted-content handling
+   - A trust field (trusted / untrusted) is recorded in entry frontmatter and
+     surfaced in recall output. Content of untrusted origin is wrapped in an
+     explicit UNTRUSTED_CONTENT block, HTML comments and zero-width
+     characters are stripped, and injection-like text is detected. Untrusted
+     or suspicious writes require an explicit confirmation before being
+     stored.
+
+4. Incremental remember
+   - knowledge_remember writes Markdown entries with frontmatter and updates
+     the SQLite FTS5 index incrementally, with SHA-256 content de-duplication
+     and secret redaction (API keys, tokens, passwords, private keys) applied
+     before anything is written.
+
+5. Data layout and scoping
+   - Project-scoped entries are stored under <project>/.trellis/, personal
+     entries under $DSH_HOME/trellis/memory, keeping project knowledge in Git
+     and personal memory out of it.
+
+Unmodified upstream assets (such as the Apache-2.0 LICENSE text, the CJK
+tokenizer, and the FTS5 schema) remain under their original terms.
+
+--------------------------------------------------------------------------------
+Third-party components
+--------------------------------------------------------------------------------
+
+- fflate (https://github.com/101arrowz/fflate), MIT License — used for DOCX
+  (zip) extraction.
+
+No other third-party runtime dependencies are bundled; the remainder uses
+Node.js built-in modules only.

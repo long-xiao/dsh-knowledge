@@ -1,0 +1,13 @@
+# dsh-knowledge profile bundle patch (declared by the `dsh.bundle.patch` manifest field).
+# Inserts the dsh-knowledge row into any profile that lists @local/dsh-knowledge in dsh.profile.bundles.
+#
+# config.extraRoots：项目库额外索引的目录（相对当前工作区）。
+# 让 dsh-knowledge 自己的 PLAN/HANDOFF/REVIEW 也能被 knowledge_recall 检索到；
+# 目录不存在时会被静默跳过，不影响其它来源。
+
+- insert:
+    - id: dsh-knowledge
+      name: '@local/dsh-knowledge'
+      config:
+        extraRoots:
+          - dsh-knowledge
