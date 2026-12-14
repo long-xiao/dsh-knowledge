@@ -15,6 +15,9 @@ tsconfig.tsbuildinfo
 # 误由测试产生的未展开环境变量目录
 %SystemDrive%/
 
+# 工具本地缓存
+.local/
+
 # 系统
 .DS_Store
 Thumbs.db
