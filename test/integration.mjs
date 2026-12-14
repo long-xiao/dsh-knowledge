@@ -134,10 +134,10 @@ section('0. 环境与备份')
 await check('项目目录存在且为 D:/AI/PKE', () => {
   assert.ok(existsSync(PROJECT), PROJECT + ' 不存在')
 })
-await check('注册后恰好捕获 3 个工具（recall/read/remember）', () => {
-  assert.deepEqual([...real.names].sort(), ['knowledge_read', 'knowledge_recall', 'knowledge_remember'])
+await check('注册后恰好捕获 4 个工具（recall/read/remember/ingest）', () => {
+  assert.deepEqual([...real.names].sort(), ['knowledge_ingest', 'knowledge_read', 'knowledge_recall', 'knowledge_remember'])
 })
-await check('三个工具都有 name/parameters/execute/render', () => {
+await check('四个工具都有 name/parameters/execute/render', () => {
   for (const def of real.captured) {
     assert.equal(typeof def.name, 'string')
     assert.equal(typeof def.execute, 'function')

@@ -83,6 +83,20 @@ dsh plugin --profile <profile> add https://github.com/long-xiao/dsh-knowledge
 
 至此，审核 + 修复 + 分发全部完成。
 
+
+## 八、v0.2.0：网页剪藏工具（2026-12-14）
+
+| 项 | 结果 |
+|---|---|
+| 新工具 | `knowledge_ingest`（第四个工具，挂载 ingest/url.ts） |
+| 安全 | 仅 http/https；拒绝回环/私网/链路本地（SSRF）；内容 untrusted；`confirmed=true` 才落盘 |
+| 落盘链路 | 剥隐藏字符 → 密钥脱敏 → 生成 source 笔记 → 正文 SHA-256 去重 → 审计(action=ingest) → 增量索引 |
+| 去重修复 | 初版 hash 含 createdAt → 每次生成新文件；改为正文 source_hash 后幂等 PASS |
+| 实测 | 预览 ✓ / 抓取 ✓ / SSRF 拒绝 ✓ / file:// 拒绝 ✓ / 落盘 ✓ / recall UNTRUSTED 包裹 ✓ / 幂等 ✓ |
+| 回归 | security 51/51、library 21/21、index 16/16、integration 32/32、eval 83.3%/0.833（零回归） |
+| 版本 | package.json 0.1.0 → 0.2.0 |
+| 文档 | README（四工具 + ingest 小节）、ARCHITECTURE（工具层/红线/已知限制）、REVIEW-RESULT、integration 断言（4 工具） |
+
 ## 四、接手者须知
 - 项目根：D:/AI/PKE/dsh-knowledge（正确路径唯一；注意不要在路径里打错字，本会话曾出现字符混淆）
 - 评测命令：`cd D:/AI/PKE/dsh-knowledge && node test/eval-run.mjs --home-copy`（最终基线 83.3%/0.833，多轮复跑稳定）

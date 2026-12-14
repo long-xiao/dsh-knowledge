@@ -1,10 +1,10 @@
 # @local/dsh-knowledge
 
 **中文**：本地优先、按需检索的 DSH 知识库插件——把项目笔记与个人记忆索引进本地 SQLite FTS5，
-零常驻、不自动注入，只暴露三个工具按需读写。
+零常驻、不自动注入，只暴露四个工具按需读写。
 **English**: A local-first, on-demand knowledge base plugin for DSH that indexes project notes and
 personal memory into a local SQLite FTS5 store — no resident overhead, no automatic injection, just
-three tools you call when you need them.
+four tools you call when you need them.
 
 > 本工程基于 [omdsh-dev/dsh-kb-sieve](https://github.com/omdsh-dev/dsh-kb-sieve)（Apache-2.0）修改而来，
 > 修改点见 [NOTICE](NOTICE) 与下文。This is a modified work of dsh-kb-sieve; see [NOTICE](NOTICE).
@@ -16,15 +16,15 @@ three tools you call when you need them.
 ## 1. 是什么 · What it is
 
 **中文**
-- 一个 **DSH 插件**，不是 CLI，也不是常驻守护进程：装一次，随 profile 注入三个工具。
+- 一个 **DSH 插件**，不是 CLI，也不是常驻守护进程：装一次，随 profile 注入四个工具。
 - **纯本地、零依赖、可离线**：只用 Node 内置模块（`node:sqlite` 的 FTS5），运行时不联网、不调用任何模型。
-- **零常驻成本**：常驻的只有三个工具的 schema（约百 token），没有系统提示注入、没有后台索引循环。
+- **零常驻成本**：常驻的只有四个工具的 schema（约百 token），没有系统提示注入、没有后台索引循环。
 - **按需检索（pull，非 push）**：模型在需要回忆项目约定、历史决策、踩过的坑或调研结论时主动调用 `knowledge_recall`；
   摘要不够时用 `knowledge_read` 看原文；学到新结论时用 `knowledge_remember` 写回。
 - **可审计**：知识以 Markdown + frontmatter 落盘，可读、可 diff、可手改、能进 Git；索引是它的派生物。
 
 **English**
-- A **DSH plugin** — not a CLI, not a daemon. Install once; three tools are injected with the profile.
+- A **DSH plugin** — not a CLI, not a daemon. Install once; four tools are injected with the profile.
 - **Local, dependency-free, offline**: Node built-ins only (`node:sqlite` FTS5). No network, no model calls at runtime.
 - **Zero resident cost**: only the three tool schemas sit in context (~100 tokens); no system-prompt injection,
   no background indexing loop.
@@ -35,7 +35,7 @@ three tools you call when you need them.
 
 ---
 
-## 2. 三个工具 · The three tools
+## 2. 四个工具 · The four tools
 
 签名以契约为准（Signatures are the contract）:
 
@@ -43,6 +43,7 @@ three tools you call when you need them.
 knowledge_recall(query, scope='all', limit=3, max_chars=3000)
 knowledge_read(ref, max_chars=4000)
 knowledge_remember(text, title?, kind?, scope='project', trust='trusted', supersedes?)
+knowledge_ingest(url, title?, scope='personal', category='sources/web', confirmed?, timeout_ms?, max_chars?)
 ```
 
 ### knowledge_recall
@@ -103,6 +104,33 @@ budget-limited at `max_chars`; returns `{ text }`.
 
 **English**: returns `{ ok, text }`. Writes a Markdown entry with frontmatter, de-duplicates by SHA-256,
 redacts secrets, and updates the index incrementally. Identical content is reported without a second write.
+
+### knowledge_ingest
+
+| 参数 / Param | 类型 / Type | 默认 / Default | 说明 / Meaning |
+|---|---|---|---|
+| `url` | string（必填） | — | 网页地址；**仅 http/https**，拒绝回环/私网/链路本地地址（SSRF 防护） |
+| `title` | string | 取正文首行 | 条目标题 |
+| `scope` | `personal` \| `project` | `personal` | personal 只在本机；project 进项目仓库 |
+| `category` | string | `sources/web` | 落盘子目录（仅字母数字、`-`、`_`、`/`） |
+| `confirmed` | boolean | `false` | **必须显式传 true 才落盘**；否则只返回预览 |
+| `timeout_ms` | number | `20000` | 单跳抓取超时，范围 1000–120000 |
+| `max_chars` | number | 同 recall | 输出字符预算 |
+
+**返回形态 / Return shape**：`{ ok: boolean, text: string }`。
+
+- 未确认（`confirmed` 缺省）：返回 `【预览，尚未写入】` + 标题/URL/字数/前若干字符，**不落盘、不改索引**；
+- 已确认：抓取 → 剥隐藏字符 → 密钥脱敏 → 生成 `type: source` / `trust: untrusted` 笔记 →
+  按正文 SHA-256 去重 → 落盘 → 增量索引。同 URL 同内容再次剪藏返回 `已存在相同来源内容`；
+- 抓取失败：`ok:false` 并提示代理配置（本机走 `HTTPS_PROXY=http://127.0.0.1:7890`）；
+- 被拒绝的目标（`file://`、`192.168.*`、`localhost` 等）直接 `ok:false`，不发起请求。
+
+抓取只做 HTTP GET 与本地 HTML→Markdown 转换，**不执行页面里的脚本或指令**；落盘内容永远是 untrusted，
+recall 命中时会被 `<<UNTRUSTED_CONTENT …>>` 包裹。
+
+**English**: `knowledge_ingest` fetches a page (http/https only; loopback and private ranges refused), converts it
+to Markdown and saves it as an `untrusted` source note. Without `confirmed: true` it returns a preview only.
+Dedupe is by body SHA-256, so re-ingesting the same URL reports the existing note instead of writing twice.
 
 ---
 

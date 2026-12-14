@@ -18,6 +18,11 @@ tsconfig.tsbuildinfo
 # 工具本地缓存
 .local/
 
+# 测试临时 home 镜像 / 备份 / 调试脚本
+test/.tmp-*/
+*.bak-*
+test/_*.mjs
+
 # 系统
 .DS_Store
 Thumbs.db

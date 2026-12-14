@@ -15,7 +15,7 @@ import { join } from 'node:path'
 
 export interface AuditEntry {
   ts: string
-  action: 'remember' | 'supersede' | 'reject'
+  action: 'remember' | 'supersede' | 'reject' | 'ingest'
   scope: string
   docId?: string
   title?: string

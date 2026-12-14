@@ -6,14 +6,14 @@
 ## 1. 一句话
 
 把「项目知识」和「个人记忆」都写成 Markdown（真源），用 SQLite FTS5 建派生索引（可随时重建），
-以 DSH 插件的三个工具按需检索（pull），全程本地、零常驻、无向量、检索时不调模型。
+以 DSH 插件的四个工具按需检索（pull），全程本地、零常驻、无向量、检索时不调模型。
 
 ## 2. 分层（自上而下）
 
 ```
 DSH 宿主进程
   └─ 插件入口 src/index.ts   (name/inject=['tools'], apply)
-       └─ 工具层 src/tools.ts   knowledge_recall / knowledge_read / knowledge_remember
+       └─ 工具层 src/tools.ts   knowledge_recall / knowledge_read / knowledge_remember / knowledge_ingest
             ├─ 安全层 src/security.ts + src/audit.ts   脱敏 · 注入检测 · untrusted 包裹 · 审计
             ├─ 检索层 src/query.ts + src/tokenizer.ts  FTS5 BM25 · CJK 2/3/4-gram · 多变体 RRF · 弃答闸门
             ├─ 渲染层 src/format.ts                    预算截断(≤max_chars) · 出处/可信度标注
@@ -61,7 +61,7 @@ stripHidden → redactSecrets(16 类) → detectInjection →
 | 文件 | 职责 | 可改注意 |
 | --- | --- | --- |
 | index.ts | 插件入口；注入 tools/webServer；注册自检路由 `/plugins/dsh-knowledge/self-check` | 别在此做业务逻辑 |
-| tools.ts | 三个工具、作用域选择、RRF 多路融合(含子句路)、弃答闸门、remember 闸门 | **项目根必须取 workingDirectory；融合后按 RRF 分排序,勿用 BM25 重排** |
+| tools.ts | 四个工具（含网页剪藏）、作用域选择、RRF 多路融合(含子句路)、弃答闸门、remember/ingest 闸门 | **项目根必须取 workingDirectory；融合后按 RRF 分排序,勿用 BM25 重排** |
 | security.ts | 16 类密钥脱敏、注入检测、untrusted 包裹 | 放宽规则会降安全 |
 | audit.ts | 追加式审计 JSONL（remember/reject） | 只追加不改写 |
 | query.ts | FTS5 检索与打分、行匹配、密度 | 来自 kb-sieve，改动需回归多文档题 |
@@ -74,7 +74,7 @@ stripHidden → redactSecrets(16 类) → detectInjection →
 | build.ts / db.ts | 索引内核（kb-sieve 派生）：references、kb.sqlite、build_state | 增量四态必须收敛 |
 | extract.ts | md/txt/docx/pdf → Markdown | 新增格式在此扩展 |
 | heading.ts / skill-md.ts / constants.ts | 标题识别、技能包生成、常量 | |
-| ingest/url.ts | 网页抓取 → untrusted 笔记 | **尚未挂到工具**，需手动调用 |
+| ingest/url.ts | 网页抓取 → untrusted 笔记 | **已挂为 knowledge_ingest 工具**（仅 http/https，拒绝回环/私网 → SSRF 防护；落盘需 confirmed=true） |
 
 ## 5.1 输出契约（模型可见）
 
@@ -103,7 +103,7 @@ stripHidden → redactSecrets(16 类) → detectInjection →
 
 ## 7. 红线（改动前必读）
 
-1. **不做自动注入**：不注册 pre-step hook、不改系统提示词。常驻成本只允许一个工具 schema。
+1. **不做自动注入**：不注册 pre-step hook、不改系统提示词。常驻成本只允许工具 schema（当前 4 个：recall/read/remember/ingest）。
 2. **Markdown 是账本，索引是派生物**：不得把唯一数据写进 SQLite。
 3. **project 根取会话工作目录**，禁止用 `process.cwd()`。
 4. **插件从 `lib/` 加载**：改 `src/` 后必须 `node scripts/build.mjs`，否则等于没改。
@@ -118,7 +118,7 @@ stripHidden → redactSecrets(16 类) → detectInjection →
 
 - 多文档综合题 **2/3**（md-01、md-03 全中；md-02 缺「事实-22」——它在单一子句路排第 4 位，保送/提权能捞回但会伤 paraphrase，权衡后未加深度）。当前实现含「子句 top1 保送 + 路内导航降权」，retro 基线 recall@5 83.3%（15/18）、MRR 0.833。
 - 无跨工作区读取：沙盒只允许访问会话工作区，故跨文件夹知识必须进 personal（或加 extraRoots 于同一工作区）。
-- `ingest/url.ts`、视频/音频转写、OCR、CSV/JSON 摘要均未挂工具。
+- 视频/音频转写、OCR、CSV/JSON 摘要均未实现（`ingest/url.ts` 已挂为 knowledge_ingest）。
 - 中文依赖 CJK n-gram，同义改写仍可能漏；弃答闸门阈值（覆盖≤4）只对长问题生效。
 
 ## 9. 变更流程
