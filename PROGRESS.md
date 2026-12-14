@@ -55,7 +55,7 @@ git tag v0.1.0 && git push origin v0.1.0
 | 项 | 状态 |
 |---|---|
 | git init | ✅ main 分支,独立仓库(嵌套于 PKE 大仓,不影响) |
-| 首次提交 | ✅ `556d8df` chore: initial release 0.1.0(76 文件 / 17006 行) |
+| 首次提交 | ✅ `9a14347` chore: initial release 0.1.0(70 文件 / 17025 行) |
 | 版本 tag | ✅ `v0.1.0`(附注 tag) |
 | 工作区 | ✅ 干净(产物已由 .gitignore 排除) |
 
@@ -64,6 +64,16 @@ git tag v0.1.0 && git push origin v0.1.0
 - 需要用户二选一:
   1. 在终端运行 `gh auth login`(浏览器确认),完成后我执行 `gh repo create dsh-knowledge --private --source=. --push`
   2. 提供 GitHub PAT(repo 权限),我执行 `gh auth login --with-token`
+
+
+
+### ✅ 克隆可用性验证（2026-12-14，模拟别人 clone 后）
+- `git clone` 本地仓库 → 70 文件，无 node_modules/垃圾（.gitignore 生效）
+- 克隆目录内 `node scripts/build.mjs` → ✅ built 18 files（构建自包含，不需原 node_modules）
+- 克隆目录内 `npm pack --dry-run` → ✅ 42 文件 / 144.1 kB / 483.9 kB unpacked
+- 克隆目录内 `node test/security.test.mjs` → ✅ 51/51
+
+结论：推上 GitHub 后，别人 clone 下来**无需 npm install 即可 build + 跑单测**（fflate 是唯一运行依赖，已在 package.json dependencies）。
 
 ## 四、接手者须知
 - 项目根：D:/AI/PKE/dsh-knowledge（正确路径唯一；注意不要在路径里打错字，本会话曾出现字符混淆）
