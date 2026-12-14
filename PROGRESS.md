@@ -26,29 +26,17 @@
 8. eval/BASELINE.md 补第五、六轮记录
 9. 知识库架构镜像与真源 0 diff（db7508）
 
-## 三、待办（分发收尾，需用户决策后执行）
+## 三、GitHub 分发（已完成，原待办已全部闭环）
 
-### 下一步唯一任务是 GitHub 分发，之前等用户 3 个决策：
-1. **git 身份**：当前 git 未配置 user.name/user.email，首次提交必须设置——需用户提供（如 xiaolong <邮箱>）
-2. **GitHub 仓库名 + 公开/私有**：如 `dsh-knowledge`，public 还是 private
-3. **gh 登录**：`gh auth status` 未登录——需用户 `gh auth login` 或提供 PAT（repo 权限）
+原「等用户 3 个决策」已全部解决：
 
-### 用户决策后执行序列：
-```bash
-cd D:/AI/PKE/dsh-knowledge
-git config user.name "<用户名>"
-git config user.email "<邮箱>"
-git init -b main          # 注意 PKE 大仓已有 .git，写入的是子目录（嵌套仓，可接受）
-git add . && git commit -m "chore: initial release 0.1.0"
-gh repo create dsh-knowledge --public|--private --source=. --push
-git tag v0.1.0 && git push origin v0.1.0
-```
+| 决策项 | 结果 |
+|---|---|
+| git 身份 | ✅ 复用 xiaolong 身份（git config --local） |
+| 仓库名+可见性 | ✅ `dsh-knowledge`，private |
+| gh 凭据 | ✅ 使用已存在的 gh keyring 登录（账号 long-xiao，通过 GH_CONFIG_DIR 读取） |
 
-### 已就绪（无需再动）：
-- .gitignore 已建（忽略 node_modules/.dsh-kb/test备份/tsbuildinfo）
-- tsconfig 自包含、package.json peer optional、npm pack 42 文件 143.6 kB
-- 所有文档基线一致、REVIEW-SUMMARY 交付
-
+执行结果（详见第六节）：main 已推送、tag v0.1.0、Release 已发布。
 
 ## 五、本地 Git 仓库状态（2026-12-14 已完成）
 
