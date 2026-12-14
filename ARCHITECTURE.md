@@ -40,7 +40,9 @@ DSH 宿主进程
 ```
 query → sanitizeQuery(丢注入句) ─┐
         keywordQuery(同分词器降级) ├→ 每库 runQuery(FTS5) → 结果按 RRF(k=60) 融合
-        clauseQueries(子句拆分,≥2子句时加入, ≤7路) ┘   （score = RRF 融合分,越大越相关）
+        clauseQueries(子句拆分,≥2子句时加入, ≤11路) ┘   （score = RRF 融合分,越大越相关）
+    子句路「区分度」加权 w=1+2.5·(1-|s2|/|s1|)：第2名越弱、子句越有指向性，权重越大
+    子句保送：top1 保送；末位子句（「是不是/有没有」类）保送到第 3 名
 → 索引/导航类文件降权 ×0.5 (含 handoff/agents/architecture/deploy/conventions/review/使用手册 等导航文档) → 被取代条目降权 ×0.5 → 弃答闸门(长问题且覆盖≤4词→弃答) →
 → format 渲染（≤max_chars，带 ref、trust、以及 src: 源文件绝对路径）
 ```
@@ -116,7 +118,7 @@ stripHidden → redactSecrets(16 类) → detectInjection →
 
 ## 8. 已知限制
 
-- 多文档综合题 **2/3**（md-01、md-03 全中；md-02 缺「事实-22」——它在单一子句路排第 4 位，保送/提权能捞回但会伤 paraphrase，权衡后未加深度）。当前实现含「子句 top1 保送 + 路内导航降权」，retro 基线 recall@5 83.3%（15/18）、MRR 0.833。
+- 多文档综合题 **3/3**（md-01/md-02/md-03 全中）。关键手段：子句路「区分度」加权（w=1+2.5·(1-|s2|/|s1|)）+ 末位子句保送到第 3 名——它们在 2026-12-14 把 recall@5 从 88.9% 提到 **94.4%**（17/18，唯一未中为词法天花板的 tr-01）。
 - 无跨工作区读取：沙盒只允许访问会话工作区，故跨文件夹知识必须进 personal（或加 extraRoots 于同一工作区）。
 - 视频/音频转写、OCR、CSV/JSON 摘要均未实现（`ingest/url.ts` 已挂为 knowledge_ingest）。
 - 中文依赖 CJK n-gram，同义改写仍可能漏；弃答闸门阈值（覆盖≤4）只对长问题生效。

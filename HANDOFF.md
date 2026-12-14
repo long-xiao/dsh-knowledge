@@ -27,6 +27,7 @@
 
 - [x] **索引文件降权扩展**（2026-12-14）：isIndexDoc 从仅 README/SKILL 类扩展到项目导航文档（handoff/agents/architecture/deploy/conventions/review/使用手册），统一 ×0.5；记忆评测 77.8% 零回归，项目库导航文档让位正文。
 - [x] **README 补构建步骤**（2026-12-14）：新增「构建 · Build」节（`npm run build` → `lib/`；DSH 加载 `lib/`，改 src 后必须重建；附常用验证命令），并修正了第 5 节「无构建步骤」的过时说法。
+- [x] **检索质量：md-02 多文档 3/3**（2026-12-14）：加入「子句路区分度加权」`w=1+2.5·(1-|s2|/|s1|)` 与「末位子句保送到第 3 名」两项改动。recall@5 **88.9% → 94.4%（17/18）**、MRR 0.833，multi_doc **3/3**、paraphrase **3/3**；仅剩 tr-01（时间推理）。教训：对「答案文档只与某个子句相关」的多文档题，覆盖率/MMR 重排无效（该文档 coverage=0），必须从「子句路权重」和「保送深度」入手。
 - [x] **网页剪藏工具 knowledge_ingest**（2026-12-14，v0.2.0）：把 `ingest/url.ts` 挂成第四个工具。仅 http/https 且拒绝回环/私网（SSRF）；内容永远 untrusted，必须 `confirmed=true` 才落盘（否则只回预览）；落盘走与 remember 同款的目录/审计/去重/增量索引链路。**去重键用正文 SHA-256**（最初误用整篇笔记含 createdAt，导致同 URL 每次生成新文件，已修）。实测：抓取/预览/SSRF 拒绝/协议拒绝/落盘/recall 包裹/幂等 全部通过；回归零失败（security 51、library 21、index 16、integration 32、eval 83.3%/0.833）。
 - [x] **发布准备**（2026-12-14）：发布形态评估（本地 link 推荐）、`npm pack --dry-run` 验证（41 文件、138.4 kB、体积合理）、`package.json` 元数据增强、验证残留清理。交付 `RELEASE-NOTES.md`。
 

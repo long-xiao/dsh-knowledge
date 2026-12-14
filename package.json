@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-knowledge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "本地优先、按需检索的知识库插件：把项目笔记与个人记忆构建成可审计的 SQLite FTS5 索引，通过 knowledge_recall / knowledge_read / knowledge_remember 三个工具零常驻读写。 A local-first, on-demand knowledge base plugin that indexes project notes and personal memory into an auditable SQLite FTS5 store, exposed through the knowledge_recall, knowledge_read, and knowledge_remember tools with no resident overhead.",
   "private": true,
   "type": "module",

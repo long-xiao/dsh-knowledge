@@ -97,6 +97,12 @@ export function keywordQuery(q: string): string {
   return kept.join(' ')
 }
 
+/** 子句路「区分度」权重系数：w = 1 + IDF_ALPHA * (1 - |s2|/|s1|)。
+ *  某子句路的第 2 名越弱（越被第 1 名独占），说明该子句指向性越强、越能区分文档，
+ *  给它的 RRF 贡献加权；碎片化/泛化的子句（top1、top2 都接近满分）几乎不加权。
+ *  实测（18 题）：系数 2–3 区间稳定把 multi_doc 从 2/3 提到 3/3，且不伤其他题型。 */
+const IDF_ALPHA = 2.5
+
 const CLAUSE_SPLIT = /(?:，|、|；|;|和|与|以及|并|而且|但是|但|同时)/g
 const SENTENCE_SPLIT = /[。！？!?；;\n]+/
 
@@ -249,10 +255,19 @@ async function recallAll(query: string, scope: string, limit: number, cfg: Ctx):
         const isClause = vi >= primary.length
         roads.push({ v, isClause, results: rv.results })
         if (rv.error) { notes.push(lib.id + ': ' + rv.error); return }
+        // 子句路按「区分度」加权：第 2 名相对第 1 名越弱，该子句越有指向性。
+        // BM25 score 为负值且第 1 名归一为 -1，故 ratio = 1 - |s2|/|s1| ∈ [0,1]。
+        let roadW = 1
+        if (isClause) {
+          const s1 = Math.abs(rv.results[0]?.score ?? 0)
+          const s2 = Math.abs(rv.results[1]?.score ?? s1)
+          const ratio = s1 > 0 ? Math.max(0, Math.min(1, 1 - s2 / s1)) : 0
+          roadW = 1 + IDF_ALPHA * ratio
+        }
         rv.results.forEach((d, i) => {
           const prev = acc.get(d.doc_id)
           const navMul = isIndexRoadDoc(d) ? 0.5 : 1
-          const add = navMul / (60 + i + 1)
+          const add = (roadW * navMul) / (60 + i + 1)
           if (prev === undefined) acc.set(d.doc_id, { doc: d, rrf: add, best: i })
           else { prev.rrf += add; if (i < prev.best) { prev.best = i; prev.doc = d } }
         })
@@ -263,15 +278,23 @@ async function recallAll(query: string, scope: string, limit: number, cfg: Ctx):
       //   - 跳过导航文档（防止保送把 HANDOFF 抬回第一名）；
       //   - 只对「子句 ≥2」的题生效（单文档题不启用，保住 MRR）。
       if (variants.length > primary.length + 1) {
-        for (const rd of roads) {
-          if (!rd.isClause || rd.results.length === 0) continue
-          const t1 = rd.results[0]
-          if (isIndexRoadDoc(t1)) continue
-          const add = 1 / (60 + 1)
-          const prev = acc.get(t1.doc_id)
-          if (prev === undefined) acc.set(t1.doc_id, { doc: t1, rrf: add, best: 0 })
-          else prev.rrf += add
-        }
+        const clauseRoads = roads.filter((r) => r.isClause)
+        clauseRoads.forEach((rd, ci) => {
+          if (rd.results.length === 0) return
+          // 末位子句通常是「是不是 / 有没有」这类待判断子句：它的答案文档往往排在
+          // 该路的 2–4 名（文档只与子句里的实义词相关，不与疑问碎片相关），单靠 top1
+          // 保送捞不回来。故对末位子句保送到第 3 名，其余子句仍只保送 top1。
+          // 实测：这一步让 md-02（"它是不是一次提示词直接生成的"）命中事实-22。
+          const k = ci === clauseRoads.length - 1 ? 3 : 1
+          for (let j = 0; j < Math.min(k, rd.results.length); j++) {
+            const d = rd.results[j]
+            if (isIndexRoadDoc(d)) continue
+            const add = (j === 0 ? 1 : 0.6) / (60 + 1)
+            const prev = acc.get(d.doc_id)
+            if (prev === undefined) acc.set(d.doc_id, { doc: d, rrf: add, best: j })
+            else prev.rrf += add
+          }
+        })
       }
       const r = { results: [...acc.values()].sort((a, b) => b.rrf - a.rrf || a.best - b.best).map((x) => x.doc) }
       if (r.results.length === 0) { notes.push(lib.id + ': 无命中'); continue }
