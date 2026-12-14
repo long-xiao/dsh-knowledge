@@ -75,6 +75,26 @@ git tag v0.1.0 && git push origin v0.1.0
 
 结论：推上 GitHub 后，别人 clone 下来**无需 npm install 即可 build + 跑单测**（fflate 是唯一运行依赖，已在 package.json dependencies）。
 
+
+## 六、GitHub 分发完成（2026-12-14）
+
+| 项 | 结果 |
+|---|---|
+| 远程仓库 | ✅ https://github.com/long-xiao/dsh-knowledge （private） |
+| main 分支 | ✅ b95eee3 已推送 |
+| tag v0.1.0 | ✅ 已推送（指向 9a14347） |
+| GitHub Release | ✅ v0.1.0 已发布（附发布说明） |
+| 仓库描述 | ✅ 已设置 |
+| 凭据方式 | gh keyring 登录（账号 long-xiao），沙盒通过 GH_CONFIG_DIR 读取 |
+| 网络 | git/gh 走代理 127.0.0.1:7890 |
+
+安装方式：
+```bash
+dsh plugin --profile <profile> add https://github.com/long-xiao/dsh-knowledge
+```
+
+至此，审核 + 修复 + 分发全部完成。
+
 ## 四、接手者须知
 - 项目根：D:/AI/PKE/dsh-knowledge（正确路径唯一；注意不要在路径里打错字，本会话曾出现字符混淆）
 - 评测命令：`cd D:/AI/PKE/dsh-knowledge && node test/eval-run.mjs --home-copy`（最终基线 83.3%/0.833，多轮复跑稳定）
