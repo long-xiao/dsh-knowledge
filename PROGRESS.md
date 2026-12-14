@@ -89,3 +89,18 @@ dsh plugin --profile <profile> add https://github.com/long-xiao/dsh-knowledge
 - 测试全绿命令：security / library / index / integration（--home-copy）
 - 架构红线：改 src 后必须 node scripts/build.mjs（插件从 lib/ 加载）
 - 用户偏好：改已有文件先备份到 test/backup-*；Windows 用 PowerShell 跑 npm
+
+## 七、GitHub 安装链路端到端验证（2026-12-14 · 已完成）
+
+用隔离 profile 实测「别人从 GitHub 安装」的完整链路，不动正在运行的 desktop profile：
+
+| 步骤 | 结果 |
+|---|---|
+| `dsh plugin --profile gh-test add https://github.com/long-xiao/dsh-knowledge` | ✅ 成功（pnpm 经 git+https 拉取，11.4s） |
+| 私有仓库凭据 | ✅ 自动复用 Git Credential Manager（无需额外配置） |
+| 安装产物 | ✅ 18 个 lib 文件 + cordis.patch.yml + package.json 完整 |
+| 直接 import 安装后的 lib/tools.js | ✅ 注册出 knowledge_recall / knowledge_read / knowledge_remember |
+| 真实查询（个人库） | ✅ 命中「个人-Obsidian-库概况」，输出 1149 字符（≤max_chars） |
+
+结论：**GitHub 分发链路端到端可用**，安装后无需 npm install / 重新构建（lib/ 随包提交）。
+测试 profile 已清理。
