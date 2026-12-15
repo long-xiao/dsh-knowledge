@@ -44,3 +44,29 @@
   - 跑一次完整回归（已绿：integration 32/32、security 51/51、eval recall@5 83.3% MRR 0.833）；
   - 决定是否去掉 `private:true`；
   - 若公开发布，检查 engines.dsh 兼容矩阵（见 README §7）。
+
+
+---
+
+## 五、版本演进与当前状态（更新至 v0.3.1，2026-12-15）
+
+本文件写于 v0.1.0 时期，记录的**发布形态结论仍然有效**（本地 link + GitHub，不发布公开 npm；
+详见上方各节），此后版本均在 GitHub 发布，形态未变。
+
+| 版本 | 主题 | 关键变化 |
+| --- | --- | --- |
+| v0.1.0 | 首发 | 三个工具（recall/read/remember）、FTS5 索引、安全层；recall@5 72.2% |
+| v0.2.0 | 网页剪藏 | 新增第四工具 `knowledge_ingest`（SSRF 防护 + confirmed 闸门 + 正文哈希去重） |
+| v0.3.0 | 检索质量 | 子句路区分度加权 + 末位子句深保送；recall@5 88.9% → **94.4%**，multi_doc 3/3 |
+| v0.3.1 | 归档与鲁棒性 | 中文元文档 `NAV_META` 降权；归档 tr-01 不可行性分析 + 镜像堆积/自污染两条教训 |
+
+**当前状态（2026-12-15 实测）**：recall@5 **17/18 = 94.4%**、MRR 0.833；
+回归 security 51/51、library 21/21、index 16/16、integration 32/32 全绿；
+唯一未解为 tr-01（时间推理，词法天花板，详见 `eval/BASELINE.md` 第八轮）。
+
+发布命令（与 v0.1.0 一致）：
+```bash
+dsh plugin --profile <profile> add https://github.com/long-xiao/dsh-knowledge
+git tag -a vX.Y.Z -m "..." && git push origin main vX.Y.Z
+gh release create vX.Y.Z --title "..." --notes-file <文件>
+```
