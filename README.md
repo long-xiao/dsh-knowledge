@@ -1,5 +1,11 @@
 # @local/dsh-knowledge
 
+[![GitHub release](https://img.shields.io/github/v/release/long-xiao/dsh-knowledge)](https://github.com/long-xiao/dsh-knowledge/releases)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-105%20passing-brightgreen.svg)](#6-构建--build)
+
+> Repo: [github.com/long-xiao/dsh-knowledge](https://github.com/long-xiao/dsh-knowledge) · Releases: [v0.3.1](https://github.com/long-xiao/dsh-knowledge/releases/latest)
+
 **中文**：本地优先、按需检索的 DSH 知识库插件——把项目笔记与个人记忆索引进本地 SQLite FTS5，
 零常驻、不自动注入，只暴露四个工具按需读写。
 **English**: A local-first, on-demand knowledge base plugin for DSH that indexes project notes and
@@ -208,7 +214,7 @@ $DSH_HOME/trellis/packs/personal/      # 个人库索引产物
 
 ```bash
 # 安装到某个 profile（web / tui / headless 或自建）
-dsh plugin --profile web add <本仓库路径或 git URL>
+dsh plugin --profile web add https://github.com/long-xiao/dsh-knowledge.git
 
 # 重启对应 profile 后生效：knowledge_recall / knowledge_read / knowledge_remember 随 profile 注入
 dsh --profile web
@@ -223,7 +229,7 @@ dsh plugin --profile web remove @local/dsh-knowledge
 - 运行时 peer 依赖（`@deepseek-ai/dsh-tools`、`cordis`）由 dsh 提供；唯一第三方运行依赖 `fflate` 用于 docx 解压。
 - **需要构建**：包入口 `main = ./lib/index.js`（DSH 实际加载 `lib/` 产物）。改 `src/` 后必须重新构建（见第 6 节「构建 · Build」），否则改动不生效。开发安装（直接 link 仓库）时，首次使用前也需先构建一次。
 
-**English**: `dsh plugin --profile web add <path-or-git-url>`, then restart that profile. The manifest's
+**English**: `dsh plugin --profile web add https://github.com/long-xiao/dsh-knowledge.git`, then restart that profile. The manifest's
 `dsh.bundle.patch` inserts the `dsh-knowledge` row into the profile, and the package `main` is `./lib/index.js` —
 DSH loads the built `lib/` output, so rebuild after touching `src/` (see §6 Build).
 
