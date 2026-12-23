@@ -41,6 +41,38 @@ four tools you call when you need them.
 
 ---
 
+## 快速上手 · Quick start
+
+```text
+# 1) 记住一条可复用的结论（写入个人库，自动建索引）
+knowledge_remember(text="发布前必须先打 tag 再推 main", title="发布流程", kind="decision", scope="personal")
+
+# 2) 下次会话按需检索（不自动注入，只在你问的时候查）
+knowledge_recall(query="发布 tag 流程")
+
+# 3) 摘要不够时读原文（ref 来自上一步输出）
+knowledge_read(ref="<docId>:<line>")
+```
+
+```text
+              DSH 宿主进程
+   ┌──────────────────────────────────────────────┐
+   │  knowledge_recall / knowledge_read            │
+   │  knowledge_remember / knowledge_ingest        │  ← 四个工具，按需调用
+   └───────────────┬──────────────────────────────┘
+                   │ 安全层（密钥脱敏 · 注入检测 · untrusted 包裹 · 审计）
+                   ▼
+   ┌──────────────────────────────────────────────┐
+   │  Markdown + frontmatter  （知识真源，可 diff）  │
+   │        │ 派生                                │
+   │        ▼                                     │
+   │  SQLite FTS5 索引（node:sqlite，本地可重建）    │
+   └──────────────────────────────────────────────┘
+```
+
+---
+
+
 ## 2. 四个工具 · The four tools
 
 签名以契约为准（Signatures are the contract）:
